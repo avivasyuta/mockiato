@@ -1,4 +1,4 @@
-import React, { FC } from 'react';
+import React, { FC, ReactNode } from 'react';
 import { ActionIcon, Group, Switch, Text, Tooltip } from '@mantine/core';
 import { IconEdit, IconRegex, IconTrash } from '@tabler/icons-react';
 
@@ -14,9 +14,18 @@ interface HeaderListProps {
   onDelete: (id: string) => void;
   onEdit: (header: THeader) => void;
   onChange: (id: string, header: THeader) => void;
+  emptyState?: ReactNode;
+  mutedHost?: string | null;
 }
 
-export const HeaderList: FC<HeaderListProps> = ({ headers, onDelete, onEdit, onChange }) => {
+export const HeaderList: FC<HeaderListProps> = ({
+  headers,
+  onDelete,
+  onEdit,
+  onChange,
+  emptyState,
+  mutedHost = null,
+}) => {
   const handleChangeStatus = (e: React.ChangeEvent<HTMLInputElement>, header: THeader): void => {
     const newHeader: THeader = {
       ...header,
@@ -26,7 +35,7 @@ export const HeaderList: FC<HeaderListProps> = ({ headers, onDelete, onEdit, onC
   };
 
   if (headers.length === 0) {
-    return <NotFound text="No headers to show" />;
+    return emptyState ?? <NotFound text="No headers to show" />;
   }
 
   const handleDelete =
@@ -105,15 +114,36 @@ export const HeaderList: FC<HeaderListProps> = ({ headers, onDelete, onEdit, onC
           </div>
 
           <div className={styles.actions}>
-            <Switch
-              size="xs"
-              radius="md"
-              color="green"
-              title="Enable/disable header"
-              checked={header.isActive}
-              data-testid="header-row/status-switch"
-              onChange={(e) => handleChangeStatus(e, header)}
-            />
+            {mutedHost && header.isActive ? (
+              <Tooltip
+                label={`Enabled, but not applied: mocking is off for ${mutedHost}`}
+                position="bottom"
+                openDelay={150}
+                withArrow
+              >
+                <span className={styles.mutedSwitch}>
+                  <Switch
+                    size="xs"
+                    radius="md"
+                    color="gray.5"
+                    checked={header.isActive}
+                    data-testid="header-row/status-switch"
+                    data-muted
+                    onChange={(e) => handleChangeStatus(e, header)}
+                  />
+                </span>
+              </Tooltip>
+            ) : (
+              <Switch
+                size="xs"
+                radius="md"
+                color="green"
+                title="Enable/disable header"
+                checked={header.isActive}
+                data-testid="header-row/status-switch"
+                onChange={(e) => handleChangeStatus(e, header)}
+              />
+            )}
 
             <Group gap="0.4rem">
               <ActionIcon

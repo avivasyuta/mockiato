@@ -1,20 +1,21 @@
 import React, { memo, useMemo, useReducer } from 'react';
-import { Button, Modal } from '@mantine/core';
+import { Modal } from '@mantine/core';
 import { useDisclosure } from '@mantine/hooks';
-import { IconPlaylistAdd } from '@tabler/icons-react';
 
-import { NotFound } from '~/components/NotFound';
+import { HostDisabledBanner } from '~/components/HostDisabledBanner';
 import { Spinner } from '~/components/Spinner';
 import { overlaySettings } from '~/constant';
+import { useHostMocking } from '~/hooks/useHostMocking';
 import { useStore } from '~/hooks/useStore';
 import { THeader, THeadersProfile } from '~/types';
 import { isEmpty } from '~/utils/isEmpty';
 
 import { AddProfileForm } from './components/AddProfileForm';
+import { FirstRun } from './components/FirstRun';
 import { Profile } from './components/Profile';
 import { THeaderFormAction, THeaderFormState } from './components/Profile/types';
 import { TopPanel } from './components/TopPanel';
-import { addProfile, changeProfile } from './helpers';
+import { addProfile, changeProfile, createEmptyHeader } from './helpers';
 
 const initialFormState: THeaderFormState = {
   isOpen: false,
@@ -36,6 +37,7 @@ const HeadersPage: React.FC = () => {
   const [headerForm, dispatchHeaderForm] = useReducer(headerFormReducer, initialFormState);
   const [profiles, setProfiles] = useStore('headersProfiles');
   const [isProfileModelOpen, profileModelActions] = useDisclosure(false);
+  const hostMocking = useHostMocking();
 
   const handleAddProfile = (profile: THeadersProfile) => {
     profileModelActions.close();
@@ -44,6 +46,14 @@ const HeadersPage: React.FC = () => {
 
   const handleChangeProfile = (profile: THeadersProfile): void => {
     setProfiles(changeProfile(profiles, profile));
+  };
+
+  // The first active header in an enabled profile turns mocking on for the site, unless the user turned it off.
+  const handleHeaderCreate = async (header: THeader, profile: THeadersProfile): Promise<string | null> => {
+    if (!header.isActive || profile.status !== 'enabled') {
+      return null;
+    }
+    return (await hostMocking.autoEnable()) ? hostMocking.host : null;
   };
 
   const handleCloseForm = (): void => {
@@ -68,6 +78,21 @@ const HeadersPage: React.FC = () => {
 
   const activeProfile = useMemo(() => (profiles ?? {})[activeProfileId] ?? null, [activeProfileId, profiles]);
 
+  // The guide stays until the first header is added, not just the first profile.
+  const hasHeaders = Object.values(profiles ?? {}).some((profile) => profile.headers.length > 0);
+  const firstRun = (
+    <FirstRun
+      hostMocking={hostMocking}
+      hasProfile={!isEmpty(profiles ?? {})}
+      onProfileAdd={profileModelActions.open}
+      onHeaderAdd={() => handleOpenForm(createEmptyHeader())}
+    />
+  );
+
+  const hasAppliedHeaders = Object.values(profiles ?? {}).some(
+    (profile) => profile.status === 'enabled' && profile.headers.some((header) => header.isActive),
+  );
+
   return (
     <>
       {profiles !== null && (
@@ -82,31 +107,18 @@ const HeadersPage: React.FC = () => {
 
       {profiles === null && <Spinner />}
 
-      {profiles !== null && isEmpty(profiles) && (
-        <NotFound
-          text="No profiles to show"
-          action={
-            <Button
-              leftSection={<IconPlaylistAdd size={16} />}
-              variant="gradient"
-              size="xs"
-              title="Add Profile"
-              gradient={{ from: 'indigo', to: 'cyan' }}
-              onClick={profileModelActions.open}
-            >
-              Add Profile
-            </Button>
-          }
-        />
-      )}
+      {profiles !== null && isEmpty(profiles) && firstRun}
 
       {activeProfile && (
         <Profile
           headerForm={headerForm}
           profile={activeProfile}
           onChange={handleChangeProfile}
+          onHeaderCreate={handleHeaderCreate}
           onHeaderEdit={handleOpenForm}
           onCloseHeaderForm={handleCloseForm}
+          emptyState={hasHeaders ? undefined : firstRun}
+          mutedHost={hostMocking.status === 'off' ? hostMocking.host : null}
         />
       )}
 
@@ -118,6 +130,13 @@ const HeadersPage: React.FC = () => {
       >
         <AddProfileForm onSubmit={handleAddProfile} />
       </Modal>
+
+      <HostDisabledBanner
+        opened={hostMocking.status === 'off' && hasAppliedHeaders}
+        host={hostMocking.host}
+        subject="Headers"
+        onEnable={() => hostMocking.setEnabled(true)}
+      />
     </>
   );
 };

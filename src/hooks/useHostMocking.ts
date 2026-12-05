@@ -5,7 +5,8 @@ import { isHostEnabled, withHostAutoEnabled, withHostEnabled } from '~/utils/hos
 export type THostMocking = {
   // null when there is no site to work with: an unbound standalone tab, or the host is not resolved yet.
   host: string | null;
-  isEnabled: boolean;
+  // 'loading' while the settings or the host aren't known (and so with no site), so nothing claims "off" on open.
+  status: 'loading' | 'on' | 'off';
   setEnabled: (enabled: boolean) => Promise<void>;
   // Enables the host unless the user turned it off themselves. Resolves to true when it did.
   autoEnable: () => Promise<boolean>;
@@ -15,7 +16,10 @@ export const useHostMocking = (): THostMocking => {
   const [settings, setSettings] = useStore('settings');
   const host = useTabHost();
 
-  const isEnabled = !!settings && !!host && isHostEnabled(settings, host);
+  let status: THostMocking['status'] = 'loading';
+  if (settings && host) {
+    status = isHostEnabled(settings, host) ? 'on' : 'off';
+  }
 
   const setEnabled = async (enabled: boolean) => {
     if (!settings || !host) {
@@ -36,5 +40,5 @@ export const useHostMocking = (): THostMocking => {
     return true;
   };
 
-  return { host, isEnabled, setEnabled, autoEnable };
+  return { host, status, setEnabled, autoEnable };
 };

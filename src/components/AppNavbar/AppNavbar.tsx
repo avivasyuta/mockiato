@@ -69,7 +69,8 @@ type NavbarProps = {
 
 export const AppNavbar: React.FC<NavbarProps> = ({ onRouteChange, route }) => {
   const tabHost = useTabHost();
-  const { isEnabled, setEnabled: setHostMocking } = useHostMocking();
+  const { status, setEnabled: setHostMocking } = useHostMocking();
+  const isEnabled = status === 'on';
   const standalone = isStandaloneTab();
 
   // Network and Logs belong to a site, so an unbound standalone tab has nothing to show there.

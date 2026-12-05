@@ -3,6 +3,7 @@ import { Drawer, useMatches } from '@mantine/core';
 import { showNotification } from '@mantine/notifications';
 import { nanoid } from 'nanoid';
 
+import { HostDisabledBanner } from '~/components/HostDisabledBanner';
 import { Spinner } from '~/components/Spinner';
 import { overlaySettings } from '~/constant';
 import { useHostMocking } from '~/hooks/useHostMocking';
@@ -14,7 +15,6 @@ import { mergeMocks } from '~/utils/mergeMocks';
 
 import { Content } from './components/Content';
 import { FirstRun } from './components/FirstRun';
-import { HostDisabledBanner } from './components/HostDisabledBanner';
 import { MockForm } from './components/MockForm';
 import { TopPanel } from './components/TopPanel';
 import { TMockFilters, TMockFormAction, TMockFormState } from './types';
@@ -284,16 +284,9 @@ const MocksPage: React.FC<MocksPageProps> = ({ onOpenLogs }) => {
         onMocksImportSuccess={handleImportMocks}
       />
 
-      {hostMocking.host && !hostMocking.isEnabled && mocks.some((mock) => mock.isActive) && (
-        <HostDisabledBanner
-          host={hostMocking.host}
-          onEnable={() => hostMocking.setEnabled(true)}
-        />
-      )}
-
       {mocks.length > 0 || groups.length > 0 ? (
         <Content
-          mutedHost={hostMocking.host && !hostMocking.isEnabled ? hostMocking.host : null}
+          mutedHost={hostMocking.status === 'off' ? hostMocking.host : null}
           mocks={mocks}
           groups={groups}
           filters={filters}
@@ -343,6 +336,13 @@ const MocksPage: React.FC<MocksPageProps> = ({ onOpenLogs }) => {
           />
         )}
       </Drawer>
+
+      <HostDisabledBanner
+        opened={hostMocking.status === 'off' && mocks.some((mock) => mock.isActive)}
+        host={hostMocking.host}
+        subject="Mocks"
+        onEnable={() => hostMocking.setEnabled(true)}
+      />
     </>
   );
 };

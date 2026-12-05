@@ -36,3 +36,8 @@
   align-items: center;
   gap: 1.2rem;
 }
+
+.mutedSwitch {
+  display: inline-flex;
+  opacity: 0.6;
+}

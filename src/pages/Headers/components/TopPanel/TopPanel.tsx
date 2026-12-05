@@ -2,12 +2,11 @@ import { FC } from 'react';
 import { ActionIcon, Button, Group, Text } from '@mantine/core';
 import { showNotification } from '@mantine/notifications';
 import { IconPlus } from '@tabler/icons-react';
-import { nanoid } from 'nanoid';
 
 import { Header } from '~/components/Header';
 import { THeader, THeadersProfile, THeaderStatus } from '~/types';
 
-import { changeProfileStatus, deleteProfile, setLastActive } from '../../helpers';
+import { changeProfileStatus, createEmptyHeader, deleteProfile, setLastActive } from '../../helpers';
 import { ProfilesActions } from '../ProfilesActions';
 import { ProfileMenu } from '../ProfilesActions/components/ProfileMenu';
 
@@ -43,13 +42,7 @@ export const TopPanel: FC<TopPanelProps> = (props) => {
   };
 
   const handleAddHeader = () => {
-    onHeaderAdd({
-      id: nanoid(),
-      key: '',
-      value: '',
-      type: 'request',
-      isActive: true,
-    });
+    onHeaderAdd(createEmptyHeader());
   };
 
   return (

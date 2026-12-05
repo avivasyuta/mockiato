@@ -9,7 +9,8 @@ import { HeaderList } from './components/HeaderList';
 import { ProfileProps } from './types';
 
 export const Profile: FC<ProfileProps> = (props) => {
-  const { profile, headerForm, onChange, onCloseHeaderForm, onHeaderEdit } = props;
+  const { profile, headerForm, onChange, onCloseHeaderForm, onHeaderCreate, onHeaderEdit, emptyState, mutedHost } =
+    props;
 
   const drawerSize = useMatches({ base: '100%', md: '40%' });
 
@@ -32,7 +33,7 @@ export const Profile: FC<ProfileProps> = (props) => {
     onChange(newProfile);
   };
 
-  const handleSubmitForm = (header: THeader): void => {
+  const handleSubmitForm = async (header: THeader): Promise<void> => {
     const isNew = !profile.headers.find((h) => h.id === header.id);
 
     const newProfile = { ...profile };
@@ -47,8 +48,12 @@ export const Profile: FC<ProfileProps> = (props) => {
     onChange(newProfile);
     onCloseHeaderForm();
 
+    const enabledHost = isNew && onHeaderCreate ? await onHeaderCreate(header, newProfile) : null;
+
     showNotification({
-      message: 'Header modification data was saved',
+      message: enabledHost
+        ? `Header modification data was saved. Mocking enabled for ${enabledHost}`
+        : 'Header modification data was saved',
       color: 'green',
     });
   };
@@ -60,6 +65,8 @@ export const Profile: FC<ProfileProps> = (props) => {
         onEdit={onHeaderEdit}
         onDelete={handleDeleteHeader}
         onChange={handleChangeHeader}
+        emptyState={emptyState}
+        mutedHost={mutedHost}
       />
 
       <Drawer

@@ -1,0 +1,24 @@
+.root {
+  position: fixed;
+  z-index: 100;
+  right: var(--mantine-spacing-md);
+  bottom: var(--mantine-spacing-md);
+  left: calc(var(--app-shell-navbar-offset, 0rem) + var(--mantine-spacing-md));
+  display: flex;
+  justify-content: center;
+  pointer-events: none;
+}
+
+/* The light alert is translucent: a solid layer under it keeps the page from showing through. */
+.surface {
+  width: 100%;
+  max-width: 48rem;
+  border-radius: var(--mantine-radius-md);
+  background: var(--mantine-color-body);
+  box-shadow: var(--mantine-shadow-md);
+  pointer-events: auto;
+}
+
+.spacer {
+  height: 5rem;
+}
