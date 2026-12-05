@@ -42,7 +42,7 @@ describe('Mocks page [Import and export]', () => {
     await findByRole('button', { name: 'Add Mock' });
 
     await user.click(await findByRole('button', { name: 'More actions' }));
-    await user.click(await findByText('Import mocks'));
+    await user.click(await findByRole('menuitem', { name: 'Import mocks' }));
 
     const fileInput = await waitFor(() => {
       const input = document.querySelector('input[type="file"]');

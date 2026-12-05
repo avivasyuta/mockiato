@@ -97,6 +97,7 @@ const seededStore: TStore = {
     showNotifications: true,
     showActiveStatus: true,
     enabledHosts: {},
+    disabledHosts: {},
     showMobileNavBar: false,
     commentDisplayMode: 'tooltip',
     displayHttpMethodInline: false,
@@ -196,5 +197,60 @@ describe('Settings page - erasing data', () => {
       expect(store.headersProfiles).toEqual({});
       expect(eraseButton).toBeDisabled();
     });
+  });
+});
+
+describe('Settings page - sites', () => {
+  afterEach(() => {
+    cleanup();
+  });
+
+  test('sums up sites where mocking is on, lists them in a modal and turns one off', async () => {
+    const user = userEvent.setup();
+    setupChromeStorageMock({
+      settings: { ...emptyStore.settings, enabledHosts: { 'b.test': true, 'a.test': true } },
+    });
+    renderSettings();
+
+    expect(await screen.findByTestId('enabled-hosts/summary')).toHaveTextContent('Mocking is on for 2 sites.');
+    await user.click(screen.getByTestId('enabled-hosts/manage'));
+
+    const list = await screen.findByTestId('enabled-hosts');
+    expect(list).toHaveTextContent(/a\.test.*b\.test/);
+
+    await user.click(screen.getByTestId('enabled-hosts/turn-off/a.test'));
+
+    await waitFor(async () =>
+      expect((await getStore()).settings).toMatchObject({
+        enabledHosts: { 'b.test': true },
+        disabledHosts: { 'a.test': true },
+      }),
+    );
+  });
+
+  test('turns every site off at once', async () => {
+    const user = userEvent.setup();
+    setupChromeStorageMock({
+      settings: { ...emptyStore.settings, enabledHosts: { 'a.test': true, 'b.test': true } },
+    });
+    renderSettings();
+
+    await user.click(await screen.findByTestId('enabled-hosts/manage'));
+    await user.click(await screen.findByTestId('enabled-hosts/turn-off-all'));
+
+    await waitFor(async () =>
+      expect((await getStore()).settings).toMatchObject({
+        enabledHosts: {},
+        disabledHosts: { 'a.test': true, 'b.test': true },
+      }),
+    );
+    expect(await screen.findByText(/Mocking isn't on for any site yet/)).toBeInTheDocument();
+  });
+
+  test('explains when mocking is on for no site', async () => {
+    setupChromeStorageMock();
+    renderSettings();
+
+    expect(await screen.findByText(/Mocking isn't on for any site yet/)).toBeInTheDocument();
   });
 });

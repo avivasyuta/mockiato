@@ -31,6 +31,7 @@ import styles from './Mock.module.css';
 
 interface MockProps {
   mock: TMock;
+  mutedHost?: string | null;
   isLast?: boolean;
   isExpanded?: boolean;
   onToggleExpand?: (isExpanded: boolean) => void;
@@ -42,6 +43,7 @@ interface MockProps {
 
 export const Mock: FC<MockProps> = ({
   mock,
+  mutedHost = null,
   isLast,
   isExpanded = false,
   onToggleExpand,
@@ -150,6 +152,21 @@ export const Mock: FC<MockProps> = ({
       isActive: e.currentTarget.checked,
     });
   };
+
+  const isMuted = !!mutedHost && mock.isActive;
+
+  const statusSwitch = (
+    <Switch
+      size="xs"
+      radius="md"
+      color={isMuted ? 'gray.5' : 'green'}
+      checked={mock.isActive}
+      title={isMuted ? undefined : 'Enable/disable mock'}
+      data-testid="mock-row/status-switch"
+      data-muted={isMuted || undefined}
+      onChange={handleChangeStatus}
+    />
+  );
 
   const handleCopy = (): void => onCopyClick(mock);
   const handleEditClick = (): void => onEditClick(mock);
@@ -282,15 +299,18 @@ export const Mock: FC<MockProps> = ({
 
             {settings?.displayResponseStatusCodeInline && <HttpStatus status={mock.httpStatusCode} />}
 
-            <Switch
-              size="xs"
-              radius="md"
-              color="green"
-              checked={mock.isActive}
-              title="Enable/disable mock"
-              data-testid="mock-row/status-switch"
-              onChange={handleChangeStatus}
-            />
+            {isMuted ? (
+              <Tooltip
+                label={`Enabled, but not applied: mocking is off for ${mutedHost}`}
+                position="bottom"
+                openDelay={150}
+                withArrow
+              >
+                <span className={styles.mutedSwitch}>{statusSwitch}</span>
+              </Tooltip>
+            ) : (
+              statusSwitch
+            )}
 
             {settings?.collapseMockActions ? (
               <Menu

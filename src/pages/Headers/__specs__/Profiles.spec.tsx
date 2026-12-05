@@ -10,26 +10,26 @@ import { openProfileMenu } from './domHelpers';
 import { buildHeader, buildProfile, profilesMap } from './fixtures';
 
 describe('Headers page [Profiles]', () => {
-  test('shows the empty state when there are no profiles', async () => {
+  test('shows the first-run guide when there are no profiles', async () => {
     setupChromeStorageMock();
-    const { findByText, findByTitle } = renderWithProviders(<Headers />);
+    const { findByText, findByTestId } = renderWithProviders(<Headers />);
 
-    expect(await findByText('No profiles to show')).toBeInTheDocument();
-    expect(await findByTitle('Add Profile')).toBeInTheDocument();
+    expect(await findByText('Add your first header')).toBeInTheDocument();
+    expect(await findByTestId('first-run/add-profile')).toBeInTheDocument();
   });
 
   test('creates a new profile', async () => {
     const user = userEvent.setup();
     setupChromeStorageMock();
-    const { findByTestId, findByText, findByTitle } = renderWithProviders(<Headers />);
+    const { findByTestId, findByText } = renderWithProviders(<Headers />);
 
-    await user.click(await findByTitle('Add Profile'));
+    await user.click(await findByTestId('first-run/add-profile'));
 
     await user.type(await findByTestId('add-profile-form/name'), 'Development');
     await user.click(await findByTestId('add-profile-form/submit'));
 
     expect(await findByText('Development')).toBeInTheDocument();
-    expect(await findByText('No headers to show')).toBeInTheDocument();
+    expect(await findByTestId('first-run/add-header')).toBeInTheDocument();
 
     const store = await getStore();
     const profiles = Object.values(store.headersProfiles);
@@ -52,7 +52,7 @@ describe('Headers page [Profiles]', () => {
     await user.click(await findByRole('button', { name: 'Delete' }));
 
     expect(await findByText('Profile deleted')).toBeInTheDocument();
-    expect(await findByText('No profiles to show')).toBeInTheDocument();
+    expect(await findByText('Add your first header')).toBeInTheDocument();
 
     const store = await getStore();
     expect(Object.keys(store.headersProfiles)).toHaveLength(0);

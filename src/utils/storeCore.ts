@@ -13,6 +13,7 @@ export const emptyStore: TStore = {
     showNotifications: true,
     showActiveStatus: true,
     enabledHosts: {},
+    disabledHosts: {},
     showMobileNavBar: false,
     commentDisplayMode: 'tooltip',
     displayHttpMethodInline: false,

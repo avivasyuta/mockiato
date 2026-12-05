@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import { useEffect } from 'react';
 import { AppShell, ColorSchemeScript, createTheme, MantineProvider } from '@mantine/core';
 import { ModalsProvider } from '@mantine/modals';
 import { Notifications } from '@mantine/notifications';
@@ -20,13 +20,14 @@ import './App.css';
 
 import classes from './App.module.css';
 import { useNavBarToggler } from './hooks/useNavbarToggler';
+import { useRoute } from './hooks/useRoute';
 
 const theme = createTheme({
   cursorType: 'pointer',
 });
 
 export const App = () => {
-  const [route, setRoute] = useState<TRoute>('mocks');
+  const [route, setRoute] = useRoute();
   const [isNavbarVisible, { toggle: toggleNavBar }] = useNavBarToggler();
 
   const onRouteChange = (newRoute: TRoute) => {
@@ -73,7 +74,7 @@ export const App = () => {
             />
 
             <AppShell.Main>
-              {route === 'mocks' && <Mocks />}
+              {route === 'mocks' && <Mocks onOpenLogs={() => setRoute('logs')} />}
               {route === 'headers' && <Headers />}
               {route === 'logs' && <Logs />}
               {route === 'settings' && <Settings />}

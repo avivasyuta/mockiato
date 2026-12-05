@@ -1,6 +1,16 @@
-import { THeadersProfile, THeaderStatus } from '../../types';
+import { nanoid } from 'nanoid';
+
+import { THeader, THeadersProfile, THeaderStatus } from '../../types';
 
 type ProfilesMap = Record<string, THeadersProfile>;
+
+export const createEmptyHeader = (): THeader => ({
+  id: nanoid(),
+  key: '',
+  value: '',
+  type: 'request',
+  isActive: true,
+});
 
 export const setLastActive = (profiles: ProfilesMap | null, id: string): ProfilesMap => {
   const newProfiles = { ...profiles };

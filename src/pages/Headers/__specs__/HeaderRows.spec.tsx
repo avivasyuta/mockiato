@@ -1,4 +1,4 @@
-import { within } from '@testing-library/react';
+import { screen, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { describe, expect, test } from 'vitest';
 
@@ -11,9 +11,28 @@ import { deleteHeader, editHeader, getHeaderRow, toggleHeaderStatus } from './do
 import { buildHeader, buildProfile, profilesMap } from './fixtures';
 
 describe('Headers page [Header rows]', () => {
-  test('shows the empty state when the profile has no headers', async () => {
+  test('keeps the first-run guide until the first header is added', async () => {
+    const user = userEvent.setup();
     const profile = buildProfile('Default', { lastActive: true, headers: [] });
     setupChromeStorageMock({ headersProfiles: profilesMap(profile) });
+    const { findByTestId, findByText } = renderWithProviders(<Headers />);
+
+    expect(await findByText('Add your first header')).toBeInTheDocument();
+    expect(screen.queryByText('Create a profile')).not.toBeInTheDocument();
+
+    await user.click(await findByTestId('first-run/add-header'));
+    await user.type(await findByTestId('header-form/key'), 'X-Custom');
+    await user.type(await findByTestId('header-form/value'), 'my-value');
+    await user.click(await findByTestId('header-form/save'));
+
+    expect(await findByText('X-Custom:')).toBeInTheDocument();
+    expect(screen.queryByTestId('first-run')).not.toBeInTheDocument();
+  });
+
+  test('shows the empty state for an empty profile once another profile has headers', async () => {
+    const empty = buildProfile('Empty', { lastActive: true, headers: [] });
+    const filled = buildProfile('Filled', { headers: [buildHeader('X-Custom')] });
+    setupChromeStorageMock({ headersProfiles: profilesMap(empty, filled) });
     const { findByText } = renderWithProviders(<Headers />);
 
     expect(await findByText('No headers to show')).toBeInTheDocument();
@@ -25,7 +44,7 @@ describe('Headers page [Header rows]', () => {
     setupChromeStorageMock({ headersProfiles: profilesMap(profile) });
     const { findByTestId, findByText } = renderWithProviders(<Headers />);
 
-    await findByText('No headers to show');
+    await findByTestId('first-run/add-header');
     await user.click(await findByTestId('headers-top-panel/add-header'));
 
     await user.type(await findByTestId('header-form/key'), 'X-Custom');
@@ -50,7 +69,7 @@ describe('Headers page [Header rows]', () => {
     setupChromeStorageMock({ headersProfiles: profilesMap(profile) });
     const { findByTestId, findByText } = renderWithProviders(<Headers />);
 
-    await findByText('No headers to show');
+    await findByTestId('first-run/add-header');
     await user.click(await findByTestId('headers-top-panel/add-header'));
 
     await user.type(await findByTestId('header-form/key'), 'X-Custom');
@@ -81,7 +100,7 @@ describe('Headers page [Header rows]', () => {
     setupChromeStorageMock({ headersProfiles: profilesMap(profile) });
     const { findByTestId, findByText } = renderWithProviders(<Headers />);
 
-    await findByText('No headers to show');
+    await findByTestId('first-run/add-header');
     await user.click(await findByTestId('headers-top-panel/add-header'));
 
     await user.type(await findByTestId('header-form/key'), 'X-Custom');
@@ -156,7 +175,7 @@ describe('Headers page [Header rows]', () => {
     await deleteHeader(user, 'X-Delete-Me');
 
     expect(queryByText('X-Delete-Me:')).not.toBeInTheDocument();
-    expect(await findByText('No headers to show')).toBeInTheDocument();
+    expect(await findByText('Add your first header')).toBeInTheDocument();
 
     const store = await getStore();
     expect(Object.values(store.headersProfiles)[0].headers).toHaveLength(0);
