@@ -122,6 +122,7 @@ export type TStoreSettings = {
   showNotifications: boolean;
   showActiveStatus: boolean;
   enabledHosts: Record<string, boolean>;
+  disabledHosts: Record<string, boolean>;
   showMobileNavBar: boolean;
   commentDisplayMode: TCommentDisplayMode;
   displayHttpMethodInline: boolean;

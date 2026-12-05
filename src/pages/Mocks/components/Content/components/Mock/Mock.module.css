@@ -51,3 +51,8 @@
   width: 8rem;
   white-space: nowrap;
 }
+
+.mutedSwitch {
+  display: inline-flex;
+  opacity: 0.6;
+}

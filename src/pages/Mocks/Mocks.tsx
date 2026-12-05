@@ -3,9 +3,9 @@ import { Drawer, useMatches } from '@mantine/core';
 import { showNotification } from '@mantine/notifications';
 import { nanoid } from 'nanoid';
 
-import { NotFound } from '~/components/NotFound';
 import { Spinner } from '~/components/Spinner';
 import { overlaySettings } from '~/constant';
+import { useHostMocking } from '~/hooks/useHostMocking';
 import { useStore } from '~/hooks/useStore';
 import { trimHeaders } from '~/pages/Mocks/components/MockForm/utils';
 import { TMock, TMockGroup, TMocksViewState } from '~/types';
@@ -13,6 +13,8 @@ import { mergeGroups } from '~/utils/mergeGroups';
 import { mergeMocks } from '~/utils/mergeMocks';
 
 import { Content } from './components/Content';
+import { FirstRun } from './components/FirstRun';
+import { HostDisabledBanner } from './components/HostDisabledBanner';
 import { MockForm } from './components/MockForm';
 import { TopPanel } from './components/TopPanel';
 import { TMockFilters, TMockFormAction, TMockFormState } from './types';
@@ -46,13 +48,18 @@ const emptyMockFilters: TMockFilters = {
   httpStatusCode: null,
 };
 
-const MocksPage: React.FC = () => {
+type MocksPageProps = {
+  onOpenLogs?: () => void;
+};
+
+const MocksPage: React.FC<MocksPageProps> = ({ onOpenLogs }) => {
   const [mockForm, dispatchMockForm] = useReducer(mockFormReducer, initialMockFormState);
   const [mocks, setMocks] = useStore('mocks');
   const [groups, setGroups] = useStore('mockGroups');
   const [mocksView, setMocksView] = useStore('mocksView');
   const [filters, setFilters] = useState<TMockFilters>(emptyMockFilters);
   const drawerSize = useMatches({ base: '100%', md: '50%' });
+  const hostMocking = useHostMocking();
 
   // Collapsed (not expanded) groups are persisted, so newly created or imported groups are expanded by default.
   const expandedGroups = useMemo(() => {
@@ -216,7 +223,7 @@ const MocksPage: React.FC = () => {
     updateMocksView(collapsedGroups, newExpandedMocks);
   };
 
-  const submitForm = (values: TMock): void => {
+  const submitForm = async (values: TMock): Promise<void> => {
     const mock = trimHeaders(values);
     const isNew = !mocks.find((m) => m.id === mock.id);
 
@@ -233,8 +240,10 @@ const MocksPage: React.FC = () => {
       setMocks(newMocks);
     }
 
+    const autoEnabled = isNew && mock.isActive ? await hostMocking.autoEnable() : false;
+
     showNotification({
-      message: 'Mock data was saved',
+      message: autoEnabled ? `Mock data was saved. Mocking enabled for ${hostMocking.host}` : 'Mock data was saved',
       color: 'green',
     });
 
@@ -275,8 +284,16 @@ const MocksPage: React.FC = () => {
         onMocksImportSuccess={handleImportMocks}
       />
 
+      {hostMocking.host && !hostMocking.isEnabled && mocks.some((mock) => mock.isActive) && (
+        <HostDisabledBanner
+          host={hostMocking.host}
+          onEnable={() => hostMocking.setEnabled(true)}
+        />
+      )}
+
       {mocks.length > 0 || groups.length > 0 ? (
         <Content
+          mutedHost={hostMocking.host && !hostMocking.isEnabled ? hostMocking.host : null}
           mocks={mocks}
           groups={groups}
           filters={filters}
@@ -295,7 +312,12 @@ const MocksPage: React.FC = () => {
           onUpdateMocks={handleUpdateMocks}
         />
       ) : (
-        <NotFound text="No mocks to show" />
+        <FirstRun
+          hostMocking={hostMocking}
+          onMockAdd={handleOpenForm}
+          onMocksImportSuccess={handleImportMocks}
+          onOpenLogs={hostMocking.host ? onOpenLogs : undefined}
+        />
       )}
 
       <Drawer

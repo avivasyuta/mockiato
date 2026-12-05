@@ -1,5 +1,5 @@
 import React, { useMemo } from 'react';
-import { AppShell, Button, Divider, Group, NavLink, ScrollArea, Switch, Text } from '@mantine/core';
+import { AppShell, Button, Divider, Group, NavLink, ScrollArea, Stack, Switch, Text } from '@mantine/core';
 import {
   IconBug,
   IconCodeMinus,
@@ -15,13 +15,15 @@ import {
 } from '@tabler/icons-react';
 
 import { extensionReviewsUrl, newIssueUrl } from '~/constant';
-import { useStore } from '~/hooks/useStore';
+import { useHostMocking } from '~/hooks/useHostMocking';
 import { useTabHost } from '~/hooks/useTab';
 import { TRoute } from '~/types';
+import { getStandaloneUrl } from '~/utils/boundHost';
 import { isStandaloneTab } from '~/utils/runMode';
 
 import manifest from '../../../public/manifest.json';
 import styles from './AppNavbar.module.css';
+import { SitePicker } from './components/SitePicker';
 
 type TMenuItem = {
   route: TRoute;
@@ -29,8 +31,7 @@ type TMenuItem = {
   icon: TablerIcon;
 };
 
-// Routes that require the context of an inspected page (current host).
-// Hidden when the app runs as a standalone browser tab.
+// Routes that require a site to work with (the inspected page, or the site a standalone tab is bound to).
 const hostScopedRoutes: TRoute[] = ['network', 'logs'];
 
 const menu: TMenuItem[] = [
@@ -67,21 +68,22 @@ type NavbarProps = {
 };
 
 export const AppNavbar: React.FC<NavbarProps> = ({ onRouteChange, route }) => {
-  const [settings, setSettings] = useStore('settings');
   const tabHost = useTabHost();
+  const { isEnabled, setEnabled: setHostMocking } = useHostMocking();
   const standalone = isStandaloneTab();
 
+  // Network and Logs belong to a site, so an unbound standalone tab has nothing to show there.
   const menuItems = useMemo(
-    () => (standalone ? menu.filter((link) => !hostScopedRoutes.includes(link.route)) : menu),
-    [standalone],
+    () => (tabHost ? menu : menu.filter((link) => !hostScopedRoutes.includes(link.route))),
+    [tabHost],
   );
 
   const handleOpenInTab = () => {
-    const url = chrome?.runtime?.getURL?.('index.html');
-
-    if (!url) {
+    if (!chrome?.runtime?.getURL) {
       return;
     }
+
+    const url = getStandaloneUrl(tabHost);
 
     if (chrome?.tabs?.create) {
       chrome.tabs.create({ url });
@@ -90,28 +92,7 @@ export const AppNavbar: React.FC<NavbarProps> = ({ onRouteChange, route }) => {
     }
   };
 
-  const isEnabled = useMemo(() => {
-    if (!tabHost) {
-      return false;
-    }
-    return settings?.enabledHosts[tabHost] ?? false;
-  }, [settings?.enabledHosts, tabHost]);
-
-  const toggleMocking = async () => {
-    if (!settings || !tabHost) {
-      return;
-    }
-
-    if (settings.enabledHosts[tabHost]) {
-      delete settings.enabledHosts[tabHost];
-    } else {
-      settings.enabledHosts[tabHost] = true;
-    }
-
-    await setSettings({
-      ...settings,
-    });
-  };
+  const toggleMocking = () => setHostMocking(!isEnabled);
 
   return (
     <AppShell.Navbar
@@ -159,7 +140,17 @@ export const AppNavbar: React.FC<NavbarProps> = ({ onRouteChange, route }) => {
       <Divider variant="dotted" />
 
       <AppShell.Section grow>
-        {!standalone && (
+        {standalone && (
+          <Stack
+            p="xs"
+            pb={0}
+            gap="4px"
+          >
+            <SitePicker host={tabHost} />
+          </Stack>
+        )}
+
+        {tabHost && (
           <Group
             p="xs"
             justify="center"
@@ -191,6 +182,10 @@ export const AppNavbar: React.FC<NavbarProps> = ({ onRouteChange, route }) => {
             <Text
               c="dimmed"
               size="xs"
+              w="100%"
+              ta="center"
+              truncate="end"
+              title={tabHost}
             >
               for {tabHost}
             </Text>

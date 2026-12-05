@@ -77,7 +77,7 @@ describe('Mocks page [Mock actions]', () => {
 
     expect(await findByText('Mock was deleted')).toBeInTheDocument();
     expect(queryByText(mock.url)).not.toBeInTheDocument();
-    expect(await findByText('No mocks to show')).toBeInTheDocument();
+    expect(await findByText('Mock your first request')).toBeInTheDocument();
 
     const store = await getStore();
     expect(store.mocks).toHaveLength(0);

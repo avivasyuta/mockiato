@@ -73,7 +73,7 @@ export const App = () => {
             />
 
             <AppShell.Main>
-              {route === 'mocks' && <Mocks />}
+              {route === 'mocks' && <Mocks onOpenLogs={() => setRoute('logs')} />}
               {route === 'headers' && <Headers />}
               {route === 'logs' && <Logs />}
               {route === 'settings' && <Settings />}

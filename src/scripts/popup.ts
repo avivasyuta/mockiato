@@ -1,8 +1,32 @@
 import { STORE_KEY } from '~/constant';
 import { TStore } from '~/types';
+import { getStandaloneUrl } from '~/utils/boundHost';
+import { withHostEnabled } from '~/utils/hostMocking';
 import { getStore, setStoreValue } from '~/utils/storage';
 
 let initialized = false;
+
+// Content scripts (and so the interceptor) only run on these pages.
+const supportedProtocols = ['http:', 'https:'];
+
+const markReady = (switchNode: HTMLElement) => {
+  // The initial state is applied asynchronously (after reading the store), so
+  // enable CSS transitions only once it's committed — otherwise an already-on
+  // toggle animates from off to on every time the popup opens.
+  if (initialized) {
+    return;
+  }
+  initialized = true;
+  // Force a style/layout flush so the current state becomes the baseline…
+  switchNode.getBoundingClientRect();
+  // then re-enable transitions on the next frames (double rAF is needed
+  // so the "no-transition" paint lands before the class is added).
+  requestAnimationFrame(() => {
+    requestAnimationFrame(() => {
+      document.body.classList.add('ready');
+    });
+  });
+};
 
 const update = (enabledHosts: Record<string, boolean>, host: string) => {
   const isEnabled = enabledHosts[host] ?? false;
@@ -17,34 +41,40 @@ const update = (enabledHosts: Record<string, boolean>, host: string) => {
   }
 
   labelNode.innerText = isEnabled ? 'ENABLED' : 'DISABLED';
-  statusNode.innerText = isEnabled ? 'enabled' : 'disabled';
+  statusNode.innerText = `${isEnabled ? 'On' : 'Off'} for ${host}`;
+  statusNode.title = statusNode.innerText;
   checkboxNode.checked = isEnabled;
+  switchNode.classList.toggle('checked', isEnabled);
 
-  if (isEnabled) {
-    switchNode.classList.add('checked');
-  } else {
-    switchNode.classList.remove('checked');
-  }
-
-  // The initial state is applied asynchronously (after reading the store), so
-  // enable CSS transitions only once it's committed — otherwise an already-on
-  // toggle animates from off to on every time the popup opens.
-  if (!initialized) {
-    initialized = true;
-    // Force a style/layout flush so the current state becomes the baseline…
-    switchNode.getBoundingClientRect();
-    // then re-enable transitions on the next frames (double rAF is needed
-    // so the "no-transition" paint lands before the class is added).
-    requestAnimationFrame(() => {
-      requestAnimationFrame(() => {
-        document.body.classList.add('ready');
-      });
-    });
-  }
+  markReady(switchNode);
 };
 
+const showUnsupported = () => {
+  const siteNode = document.getElementById('site');
+  const statusNode = document.getElementById('status');
+
+  siteNode?.classList.add('unsupported');
+
+  if (statusNode) {
+    statusNode.innerText = "Can't run on this page";
+  }
+  document.body.classList.add('ready');
+};
+
+// The site of the current tab; the editor opened from here is bound to it.
+let currentHost: string | null = null;
+
 document.getElementById('open-tab')?.addEventListener('click', () => {
-  chrome.tabs.create({ url: chrome.runtime.getURL('index.html') });
+  chrome.tabs.create({ url: getStandaloneUrl(currentHost) });
+});
+
+document.getElementById('links')?.addEventListener('click', (e) => {
+  const target = e.target as HTMLLinkElement;
+
+  if (target.href) {
+    e.preventDefault();
+    chrome.tabs.create({ url: target.href });
+  }
 });
 
 chrome?.tabs?.query(
@@ -54,19 +84,17 @@ chrome?.tabs?.query(
   },
   async (tabs) => {
     const tab = tabs[0];
-    if (!tab?.url) {
+    const url = tab?.url ? new URL(tab.url) : null;
+
+    if (!url || !url.host || !supportedProtocols.includes(url.protocol)) {
+      showUnsupported();
       return;
     }
 
-    const url = new URL(tab.url as string);
+    currentHost = url.host;
+
     const store = await getStore();
-
     update(store.settings.enabledHosts, url.host);
-
-    const hostNode = document.getElementById('host');
-    if (hostNode) {
-      hostNode.innerText = url.host;
-    }
 
     chrome.storage.onChanged.addListener((changes) => {
       Object.entries(changes).forEach(([key, change]) => {
@@ -76,30 +104,11 @@ chrome?.tabs?.query(
       });
     });
 
-    const checkboxNode = document.getElementById('mocking-status');
-
-    checkboxNode?.addEventListener('change', async (e) => {
+    document.getElementById('mocking-status')?.addEventListener('change', async (e) => {
       const s = await getStore();
-      const newSettings = { ...s.settings };
-
       const target = e.target as HTMLInputElement;
 
-      if (target.checked) {
-        newSettings.enabledHosts[url.host] = true;
-      } else {
-        delete newSettings.enabledHosts[url.host];
-      }
-
-      await setStoreValue('settings', newSettings);
-    });
-
-    const links = document.getElementById('links');
-    links?.addEventListener('click', (e) => {
-      const target = e.target as HTMLLinkElement;
-
-      if (target.href) {
-        chrome.tabs.create({ url: target.href });
-      }
+      await setStoreValue('settings', withHostEnabled(s.settings, url.host, target.checked));
     });
   },
 );

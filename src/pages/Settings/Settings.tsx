@@ -8,6 +8,8 @@ import { useStore } from '~/hooks/useStore';
 import { TStoreSettings } from '~/types';
 import { isEmpty } from '~/utils/isEmpty';
 
+import { EnabledSites } from './components/EnabledSites';
+
 type TBooleanSettingKey = {
   [K in keyof TStoreSettings]: TStoreSettings[K] extends boolean ? K : never;
 }[keyof TStoreSettings];
@@ -165,6 +167,11 @@ export const Settings = () => {
               If you enable this setting, the page will display mockiato&apos;s running status if it is enabled.
             </Text>
           </Stack>
+
+          <EnabledSites
+            settings={settings}
+            onChange={setSettings}
+          />
 
           <Stack gap="0">
             <Text size="xs">Network logs</Text>

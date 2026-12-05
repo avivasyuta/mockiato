@@ -18,6 +18,7 @@ type ContentProps = {
   mocks: TMock[];
   groups: TMockGroup[];
   filters: TMockFilters;
+  mutedHost?: string | null;
   expandedGroups: Set<string>;
   expandedMocks: Set<string>;
   onToggleGroup: (groupId: string, isExpanded: boolean) => void;
@@ -84,6 +85,7 @@ export const Content: FC<ContentProps> = ({
   mocks,
   groups,
   filters,
+  mutedHost = null,
   expandedGroups,
   expandedMocks,
   onToggleGroup,
@@ -287,6 +289,7 @@ export const Content: FC<ContentProps> = ({
                   <Mock
                     key={mock.id}
                     mock={mock}
+                    mutedHost={mutedHost}
                     isLast={mockIndex === value.mocks.length - 1}
                     isExpanded={expandedMocks.has(mock.id)}
                     onToggleExpand={(isExpanded) => onToggleMock(mock.id, isExpanded)}
@@ -309,6 +312,7 @@ export const Content: FC<ContentProps> = ({
               <Mock
                 key={mock.id}
                 mock={mock}
+                mutedHost={mutedHost}
                 isLast={idx === ungroupedMocks.length - 1}
                 isExpanded={expandedMocks.has(mock.id)}
                 onToggleExpand={(isExpanded) => onToggleMock(mock.id, isExpanded)}

@@ -53,7 +53,7 @@ const NetworkEventComponent: React.FC<NetworkEventProps> = ({ event }) => {
       p="0.34rem"
     >
       <>
-        <Group>
+        <Group wrap="nowrap">
           <ActionIcon
             variant="subtle"
             onClick={toggle}
@@ -79,6 +79,7 @@ const NetworkEventComponent: React.FC<NetworkEventProps> = ({ event }) => {
           <Text
             size="xs"
             title={event.request.url}
+            truncate="end"
             className={styles.url}
           >
             {event.request.url}

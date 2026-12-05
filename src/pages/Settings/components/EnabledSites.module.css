@@ -1,0 +1,15 @@
+.list {
+  max-height: 60vh;
+  overflow-y: auto;
+}
+
+/* Paler than Mantine's default row hover, so the row buttons stay readable. */
+.table {
+  --table-highlight-on-hover-color: var(--mantine-color-gray-0);
+}
+
+@media (prefers-color-scheme: dark) {
+  .table {
+    --table-highlight-on-hover-color: var(--mantine-color-dark-6);
+  }
+}
