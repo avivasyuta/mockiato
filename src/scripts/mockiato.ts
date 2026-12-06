@@ -74,7 +74,7 @@ const getRequestMocks = (url: string, method: string): Promise<TInterceptedReque
 };
 
 const addInterceptorHandlers = () => {
-  interceptor.on('request', async ({ request }) => {
+  interceptor.on('request', async ({ request, controller }) => {
     try {
       const { mock, headers } = await getRequestMocks(request.url, request.method);
 
@@ -106,7 +106,7 @@ const addInterceptorHandlers = () => {
         await delay(mock.delay);
       }
 
-      request.respondWith(response);
+      controller.respondWith(response);
 
       sendMessage<undefined>('mockApplied', undefined);
     } catch (err) {

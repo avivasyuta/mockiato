@@ -12,7 +12,7 @@
     "@mantine/modals": "^9.6.0",
     "@mantine/notifications": "^9.6.0",
     "@mantine/utils": "^6.0.22",
-    "@mswjs/interceptors": "0.25.2",
+    "@mswjs/interceptors": "0.45.15",
     "@playwright/test": "^1.62.1",
     "@tabler/icons-react": "^3.46.0",
     "@vitejs/plugin-react": "^6.1.1",
