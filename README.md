@@ -6,24 +6,24 @@
 <p align="center"><strong>Mock API requests. Simulate real-world conditions. No proxy, no code changes.</strong></p>
 
 <p align="center">
-  <a href="https://chromewebstore.google.com/u/2/detail/mockiato-mocks-on-the-fly/ilbkkhmnmnehcicempfpekgcpneeekao"><img src="https://img.shields.io/chrome-web-store/v/ilbkkhmnmnehcicempfpekgcpneeekao.svg?label=version" alt="version" /></a>
-  <a href="https://chromewebstore.google.com/u/2/detail/mockiato-mocks-on-the-fly/ilbkkhmnmnehcicempfpekgcpneeekao"><img src="https://raw.githubusercontent.com/avivasyuta/mockiato/badges/chrome-store-rating.svg" alt="Chrome Web Store rating" /></a>
+  <a href="https://chromewebstore.google.com/detail/mockiato-mock-api-request/ilbkkhmnmnehcicempfpekgcpneeekao?utm_source=github&utm_medium=referral&utm_campaign=readme"><img src="https://img.shields.io/chrome-web-store/v/ilbkkhmnmnehcicempfpekgcpneeekao.svg?label=version" alt="version" /></a>
+  <a href="https://chromewebstore.google.com/detail/mockiato-mock-api-request/ilbkkhmnmnehcicempfpekgcpneeekao?utm_source=github&utm_medium=referral&utm_campaign=readme"><img src="https://raw.githubusercontent.com/avivasyuta/mockiato/badges/chrome-store-rating.svg" alt="Chrome Web Store rating" /></a>
   <img src="https://raw.githubusercontent.com/avivasyuta/mockiato/badges/coverage.svg" alt="Test coverage" />
   <a href="LICENSE"><img src="https://img.shields.io/github/license/avivasyuta/mockiato.svg" alt="MIT License" /></a>
   <a href="https://github.com/sponsors/avivasyuta"><img src="https://img.shields.io/badge/sponsor-%E2%9D%A4-db61a2.svg" alt="Sponsor" /></a>
 </p>
 
 <p align="center">
-  <a href="#features">Features</a> ·
-  <a href="#screenshots">Screenshots</a> ·
-  <a href="#installation">Installation</a> ·
-  <a href="#getting-started">Getting Started</a> ·
-  <a href="#contributing">Contributing</a>
+  <a href="https://mockiato.ivasiuta.dev"><strong>Website</strong></a> ·
+  <a href="https://mockiato.ivasiuta.dev/docs"><strong>Docs</strong></a> ·
+  <a href="https://chromewebstore.google.com/detail/mockiato-mock-api-request/ilbkkhmnmnehcicempfpekgcpneeekao?utm_source=github&utm_medium=referral&utm_campaign=readme"><strong>Chrome Web Store</strong></a>
 </p>
 
-Mockiato is a free Chrome extension for **mocking API requests and intercepting HTTP responses directly inside DevTools** - no local proxy, no backend changes, and no code to touch. It's built for developers and QA engineers who need to simulate network conditions, test edge cases, and prototype against APIs that don't exist yet.
+Mockiato is a free, open source Chrome extension for **mocking API requests and intercepting HTTP responses directly inside DevTools**: no local proxy, no backend changes, and no code to touch. It's built for developers and QA engineers who need to simulate network conditions, test edge cases, and prototype against APIs that don't exist yet.
 
-With Mockiato you can rewrite response bodies and status codes, add artificial delays, and manage request/response headers, all from a fast, visual interface that lives right next to your Network tab.
+With Mockiato you can rewrite response bodies and status codes, add artificial delays, and add or override request headers, all from a visual interface that lives right next to your Network tab.
+
+**Full documentation and guides: [mockiato.ivasiuta.dev/docs](https://mockiato.ivasiuta.dev/docs)**
 
 ## Table of Contents
 
@@ -32,53 +32,65 @@ With Mockiato you can rewrite response bodies and status codes, add artificial d
 - [Use Cases](#use-cases)
 - [Installation](#installation)
 - [Getting Started](#getting-started)
+- [Comparisons](#comparisons)
 - [Privacy Policy](#privacy-policy)
 - [Contributing](#contributing)
 - [License](#license)
 - [Support](#support)
-- [Feedback](#feedback)
 - [Sponsor](#sponsor)
 
 ## Features
 
-- **Response Customization**: define custom response bodies and status codes for any HTTP request. Ideal for testing success states, error states, and partial responses.
+- **Response Customization**: define the response body, status code (100–599) and response headers for any `fetch` or `XMLHttpRequest` call. Ideal for testing success states, error states, and partial responses.
 - **Delay Responses**: introduce artificial latency to simulate slow networks and see how your app handles loading states.
-- **Header Management**: customize request and response headers, and save them as reusable profiles for different environments (development, staging, production).
-- **DevTools Integration**: Mockiato adds itself as a tab inside Chrome DevTools, so you can view network logs, create mocks, and monitor requests without leaving your workflow.
-- **User-Friendly Interface**: a sleek, visual UI for setting up and managing mocks, no scripting required.
+- **Flexible URL Matching**: match by path, full URL or regular expression, plus HTTP method.
+- **Mock From a Real Response**: pick a real response on the Network page and turn it into a mock in one click, then change only what you need.
+- **Request Headers**: add or override request headers and save them as profiles for different environments (development, staging, production).
+- **Organized Mocks**: groups, comments, cloning, and import/export to JSON to share scenarios with your team.
+- **Logs**: see every request a mock answered, with the status, headers and body it returned.
+- **Per-Site Control**: Mockiato intercepts requests only on the sites where you turn it on and leaves every other page alone.
+- **DevTools or a Full Tab**: work in the Mockiato tab inside Chrome DevTools, or open the same app in its own browser tab from the toolbar popup.
 
 ## Screenshots
 
 <p align="center">
   <img src="./public/screenshots/mocks.png" width="49%" alt="Mockiato DevTools panel — list of API mocks" />
-  <img src="./public//screenshots/create-mock.png" width="49%" alt="Mockiato mock editor — response body, status code and delay" />
+  <img src="./public/screenshots/create-mock.png" width="49%" alt="Mockiato mock editor — response body, status code and delay" />
 </p>
 <p align="center">
-  <img src="./public//screenshots/headers.png" width="49%" alt="Mockiato header profiles for different environments" />
-  <img src="./public//screenshots/network.png" width="49%" alt="Mockiato live request log" />
+  <img src="./public/screenshots/headers.png" width="49%" alt="Mockiato header profiles for different environments" />
+  <img src="./public/screenshots/network.png" width="49%" alt="Mockiato live request log" />
 </p>
 
 ## Use Cases
 
-- **Test Edge Cases**: simulate slow-loading requests, malformed data, or error statuses to see how your application behaves in real-world scenarios.
-- **Environment-Based Testing**: create header profiles for development, staging, and production, and switch between them in one click.
-- **API Response Testing**: mock success, error, or empty payloads without relying on a real backend or an API that hasn't shipped yet.
+- **[Mock an error response](https://mockiato.ivasiuta.dev/docs/mock-error-response)**: return a `500`, `404` or any status code to see how your UI handles failures.
+- **[Simulate a slow API](https://mockiato.ivasiuta.dev/docs/simulate-slow-api)**: delay a response to test spinners, skeletons and timeouts.
+- **[Mock a cross-origin API](https://mockiato.ivasiuta.dev/docs/mock-cross-origin-api)**: answer requests to another domain without CORS errors.
+- **[Add or override request headers](https://mockiato.ivasiuta.dev/docs/add-request-headers)**: auth tokens, feature flags, locales, switched per environment in one click.
+- **Prototype against a missing API**: mock success, error or empty payloads before the backend ships.
 
 ## Installation
 
-Mockiato is available as a Chrome extension:
+1. Open [Mockiato in the Chrome Web Store](https://chromewebstore.google.com/detail/mockiato-mock-api-request/ilbkkhmnmnehcicempfpekgcpneeekao?utm_source=github&utm_medium=referral&utm_campaign=readme).
+2. Click **Add to Chrome**.
 
-1. Open the [Mockiato page on the Chrome Web Store](https://chromewebstore.google.com/u/2/detail/mockiato-mocks-on-the-fly/ilbkkhmnmnehcicempfpekgcpneeekao).
-2. Click **Add to Chrome** to install the extension.
-
-Once installed, you can access Mockiato from the DevTools panel in any Chromium-based browser.
+It also works in other Chromium browsers that install from the Chrome Web Store, such as Edge.
 
 ## Getting Started
 
-1. **Open DevTools** — press `F12`, or right-click on a page and select **Inspect**.
-2. **Open the Mockiato tab** — a new tab named "Mockiato" appears in the DevTools panel.
-3. **Create a mock** — click **Add Mock** and specify the request URL, response body, status code, delay, and headers.
-4. **Group your mocks** — organize mock configurations by use case or environment.
+1. **Open Mockiato**: open DevTools with `F12` (or `Cmd` + `Option` + `I` on a Mac) and switch to the **Mockiato** tab. If DevTools is narrow, it may be hidden behind the `»` button.
+2. **Turn Mockiato on for your site**: it's off everywhere until you turn it on, per host (`localhost:3000` and `localhost:5173` are separate). Saving your first mock on a site turns it on automatically, or use the switch in the toolbar popup.
+3. **Create a mock**: on the **Mocks** page, click **Add Mock** and set the URL, method, status code, response body and, optionally, a delay and headers.
+4. **Trigger the request**: reload the page or do whatever sends the request. Check the **Logs** page to see that the mock fired.
+
+Step-by-step guide with screenshots: [Getting started with Mockiato](https://mockiato.ivasiuta.dev/docs/getting-started). Details on how URLs are matched: [How Mockiato matches requests](https://mockiato.ivasiuta.dev/docs/url-matching).
+
+## Comparisons
+
+- [Mockiato vs Requestly](https://mockiato.ivasiuta.dev/docs/mockiato-vs-requestly)
+- [Mockiato vs Tweak](https://mockiato.ivasiuta.dev/docs/mockiato-vs-tweak)
+- [Mockiato vs Mokku](https://mockiato.ivasiuta.dev/docs/mockiato-vs-mokku)
 
 ## Privacy Policy
 
@@ -86,19 +98,15 @@ Mockiato respects your privacy. It does not collect or ask for any personal info
 
 ## Contributing
 
-Contributions from the community are welcome! If you'd like to report a bug, suggest a new feature, or contribute code, please open an [issue](https://github.com/avivasyuta/mockiato/issues) or submit a pull request.
+Contributions are welcome! To report a bug, suggest a feature, or contribute code, open an [issue](https://github.com/avivasyuta/mockiato/issues) or submit a pull request. See [CONTRIBUTING.md](CONTRIBUTING.md) for details.
 
 ## License
 
-Mockiato is open-source software licensed under the [MIT License](LICENSE).
+Mockiato is open source software licensed under the [MIT License](LICENSE).
 
 ## Support
 
-If you encounter any issues or have questions, please reach out by opening an [issue](https://github.com/avivasyuta/mockiato/issues) in the repository. I am always here to help!
-
-## Feedback
-
-I am constantly striving to improve Mockiato. If you have any suggestions or feedback, I'd love to hear from you!
+If something doesn't work, check [If a mock doesn't fire](https://mockiato.ivasiuta.dev/docs/getting-started#if-a-mock-doesnt-fire) first. For bugs, questions and suggestions, open an [issue](https://github.com/avivasyuta/mockiato/issues).
 
 ## Sponsor
 
@@ -107,7 +115,6 @@ Mockiato is free and maintained in my spare time. If it saves you time, consider
 ---
 
 <p align="center">
-  Mockiato makes API testing and debugging easier and more efficient, giving you greater control over your development process. Whether you're simulating real-world network conditions or exploring edge cases, Mockiato is here to make testing a breeze.
-  <br /><br />
-  <a href="https://chromewebstore.google.com/u/2/detail/mockiato-mocks-on-the-fly/ilbkkhmnmnehcicempfpekgcpneeekao"><strong>Give it a try →</strong></a>
+  <a href="https://chromewebstore.google.com/detail/mockiato-mock-api-request/ilbkkhmnmnehcicempfpekgcpneeekao?utm_source=github&utm_medium=referral&utm_campaign=readme"><strong>Install from the Chrome Web Store</strong></a> ·
+  <a href="https://mockiato.ivasiuta.dev"><strong>Visit the website</strong></a>
 </p>
