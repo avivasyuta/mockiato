@@ -22,12 +22,6 @@ const setupPage = async (page: Page) => {
   // Record every message posted by the interceptor and auto-respond to
   // 'requestIntercepted' events so requests don't hang waiting for a mock decision.
   await page.evaluate(() => {
-    // In the real extension this node is created by the content script on
-    // DOMContentLoaded; the settingsChanged handler requires it to be present.
-    const statusNode = document.createElement('div');
-    statusNode.id = 'mockiato-status';
-    document.body.appendChild(statusNode);
-
     window.receivedEvents = [];
 
     window.addEventListener('message', (event) => {
@@ -52,22 +46,9 @@ const getInterceptedCount = (page: Page) =>
   page.evaluate(() => window.receivedEvents.filter((event) => event.type === 'requestIntercepted').length);
 
 const setExtensionEnabled = async (page: Page, isEnabled: boolean) => {
+  // What the content script posts when the site is turned on/off.
   await page.evaluate((enabled) => {
-    window.postMessage(
-      {
-        message: {
-          showNotifications: true,
-          showActiveStatus: true,
-          enabledHosts: { [window.location.host]: enabled },
-          showMobileNavBar: false,
-          commentDisplayMode: 'tooltip',
-          displayHttpMethodInline: false,
-        },
-        type: 'settingsChanged',
-        extensionName: 'Mockiato',
-      },
-      '*',
-    );
+    window.postMessage({ message: { enabled }, type: 'interceptorStateChanged', extensionName: 'Mockiato' }, '*');
   }, isEnabled);
   await page.waitForTimeout(200);
 };

@@ -1,9 +1,26 @@
+/**
+ * Page-side request interceptor.
+ *
+ * Declared in the manifest as a content script with `"world": "MAIN"` and
+ * `"run_at": "document_start"`, so Chrome runs it in the page's own JS realm before any page
+ * script. That is what lets it catch requests a page makes while still loading (inline <head>
+ * scripts, DOMContentLoaded handlers).
+ *
+ * The MAIN world has no `chrome.*` APIs. Everything that needs the extension (reading mocks,
+ * settings, writing logs) lives in the isolated content script; the two talk via
+ * window.postMessage (see services/message.ts).
+ *
+ * At startup the interceptor is applied right away, before we know whether mocking is on for
+ * this site, because finding out takes an async round trip through the content script. Each
+ * intercepted request asks the content script what to do anyway, and the content script answers
+ * "pass through" for disabled sites. Once it reports the site is disabled, the interceptor is
+ * removed and fetch/XHR are native again.
+ */
 import { BatchInterceptor } from '@mswjs/interceptors';
 import { FetchInterceptor } from '@mswjs/interceptors/fetch';
 import { XMLHttpRequestInterceptor } from '@mswjs/interceptors/XMLHttpRequest';
 import { nanoid } from 'nanoid';
 
-import { enabledAttributeName, INTERCEPTOR_ID, statusNodeId } from '~/constant';
 import { listenMessage, sendMessage } from '~/services/message';
 import { MessageBus } from '~/services/messageBus';
 import {
@@ -11,13 +28,20 @@ import {
   TInterceptedRequestDTO,
   TInterceptedRequestMockDTO,
   TInterceptedResponseDTO,
+  TInterceptorStateDTO,
   TMockHeader,
   TResponseType,
-  TStoreSettings,
 } from '~/types';
 import { delay } from '~/utils/delay';
-import { isExtensionEnabled } from '~/utils/isExtensionEnabled';
 import { logError, logWarn } from '~/utils/logger';
+
+/**
+ * How long a request waits for the content script to decide about it before going out
+ * unmodified. Normally the answer takes a few milliseconds; this only matters if the content
+ * script is gone (e.g. the extension was reloaded while the page stayed open), where waiting
+ * forever would hang the page.
+ */
+const DECISION_TIMEOUT_MS = 5000;
 
 const messageBus = new MessageBus<TInterceptedRequestMockDTO>();
 const interceptor = new BatchInterceptor({
@@ -25,19 +49,27 @@ const interceptor = new BatchInterceptor({
   interceptors: [new FetchInterceptor(), new XMLHttpRequestInterceptor()],
 });
 
+let isApplied = false;
+
+const passThrough = (messageId: string): TInterceptedRequestMockDTO => ({ messageId, headers: {}, mock: null });
+
 const getRequestMocks = (url: string, method: string): Promise<TInterceptedRequestMockDTO> => {
   const messageId = nanoid();
 
-  const message: TInterceptedRequestDTO = {
-    messageId,
-    url,
-    method,
-  };
-
-  sendMessage<TInterceptedRequestDTO>('requestIntercepted', message);
-
   return new Promise((resolve) => {
-    messageBus.addListener(messageId, resolve);
+    const timer = setTimeout(() => {
+      messageBus.removeListener(messageId);
+      logWarn(`No answer from the extension for ${method} ${url}. Sending the request unmodified.`);
+      resolve(passThrough(messageId));
+    }, DECISION_TIMEOUT_MS);
+
+    messageBus.addListener(messageId, (message) => {
+      clearTimeout(timer);
+      messageBus.removeListener(messageId);
+      resolve(message);
+    });
+
+    sendMessage<TInterceptedRequestDTO>('requestIntercepted', { messageId, url, method });
   });
 };
 
@@ -127,67 +159,36 @@ const addInterceptorHandlers = () => {
 };
 
 const enableInterceptor = () => {
+  if (isApplied) return;
+  isApplied = true;
+
   interceptor.apply();
   addInterceptorHandlers();
-  logWarn(
-    'The Mockiato extension has created a request interceptor! ' +
-      'Now all requests are proxies through it to implement mocks.',
-  );
 };
 
 const disableInterceptor = () => {
+  if (!isApplied) return;
+  isApplied = false;
+
   interceptor.dispose();
-  logWarn('The Mockiato extension has removed request interceptor!');
 };
-
-const isCurrentExtensionEnabled = (): boolean => {
-  const scriptElement = document.getElementById(INTERCEPTOR_ID);
-  if (!scriptElement) {
-    return false;
-  }
-  const enabledParam = scriptElement.getAttribute(enabledAttributeName);
-  return enabledParam !== null && enabledParam === 'true';
-};
-
-const setCurrentExtensionEnabledStatus = (status: boolean) => {
-  const scriptElement = document.getElementById(INTERCEPTOR_ID);
-  if (!scriptElement) {
-    return;
-  }
-  scriptElement.setAttribute(enabledAttributeName, String(status));
-};
-
-const run = () => {
-  const isEnabled = isCurrentExtensionEnabled();
-  if (isEnabled) {
-    // First script load
-    enableInterceptor();
-  }
-};
-
-run();
 
 listenMessage<TInterceptedRequestMockDTO>('requestChecked', (message) => {
   messageBus.dispatch(message.messageId, message);
 });
 
-// Fires on change extension settings
-listenMessage<TStoreSettings>('settingsChanged', (settings) => {
-  const isSettingEnabled = isExtensionEnabled(settings);
-  const isAlreadyEnabled = isCurrentExtensionEnabled();
-
-  const statusNode = document.getElementById(statusNodeId);
-  if (!statusNode) {
-    return;
-  }
-
-  if (isSettingEnabled && !isAlreadyEnabled) {
+// The content script reports whether mocking is on for this site: once after reading the
+// store at startup, and again whenever the user turns the site on or off.
+listenMessage<TInterceptorStateDTO>('interceptorStateChanged', ({ enabled }) => {
+  if (enabled && !isApplied) {
     enableInterceptor();
-    setCurrentExtensionEnabledStatus(true);
-  } else {
+    logWarn(
+      'The Mockiato extension has created a request interceptor! ' +
+        'Now all requests are proxies through it to implement mocks.',
+    );
+  } else if (!enabled && isApplied) {
     disableInterceptor();
-    setCurrentExtensionEnabledStatus(false);
   }
-
-  statusNode.style.display = isSettingEnabled && settings.showActiveStatus ? 'inline-flex' : 'none';
 });
+
+enableInterceptor();
