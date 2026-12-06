@@ -8,16 +8,17 @@
     />
     <title>Mockiato Full Extension E2E Test Page</title>
     <!--
-      Unlike test-page.html, this page does not hardcode the interceptor
-      script tag. Instead it loads the real content script, which injects
-      the interceptor, the active-status badge, and the alert stack itself,
-      driven by the (stubbed) chrome.storage settings - see extension_toggle.spec.ts.
+      Loads the same scripts the manifest injects - mockiato.js (the MAIN-world
+      interceptor) and contentScript.js (the isolated content script, which owns the
+      active-status badge and the alert stack) - driven by the (stubbed)
+      chrome.storage settings. See extension-indicators.spec.ts.
 
-      background.js is loaded first (script order is synchronous here, neither
-      script is type="module"/async/defer) so its chrome.runtime.onMessage
+      background.js is loaded first (script order is synchronous here, none of the
+      scripts is type="module"/async/defer) so its chrome.runtime.onMessage
       listener is registered before contentScript.js can call sendMessage.
     -->
     <script src="/dist/background.js"></script>
+    <script src="/dist/mockiato.js"></script>
     <script src="/dist/contentScript.js"></script>
   </head>
   <body>

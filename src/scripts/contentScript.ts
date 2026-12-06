@@ -1,6 +1,6 @@
 import { nanoid } from 'nanoid';
 
-import { enabledAttributeName, INTERCEPTOR_ID, STORE_KEY } from '~/constant';
+import { statusNodeId, STORE_KEY } from '~/constant';
 import { createStack, showAlert } from '~/services/alert';
 import { listenMessage, sendMessage } from '~/services/message';
 import { createStatus } from '~/services/status';
@@ -8,6 +8,7 @@ import {
   TInterceptedRequestDTO,
   TInterceptedRequestMockDTO,
   TInterceptedResponseDTO,
+  TInterceptorStateDTO,
   TLog,
   TMock,
   TNetworkEvent,
@@ -75,6 +76,17 @@ listenMessage<TInterceptedRequestDTO>('requestIntercepted', async (message) => {
   try {
     const store = await getStore();
 
+    // The page interceptor starts before it knows whether this site is enabled, so requests
+    // can arrive here for a disabled site: let them through untouched.
+    if (!isExtensionEnabled(store.settings)) {
+      sendMessage<TInterceptedRequestMockDTO>('requestChecked', {
+        messageId: message.messageId,
+        headers: {},
+        mock: null,
+      });
+      return;
+    }
+
     const headers = getValidHeaders({
       headerProfiles: store.headersProfiles,
       origin: window.location.origin,
@@ -117,62 +129,60 @@ const notifyMockApplied = createMockHitsBatcher((count) => {
 
 listenMessage<undefined>('mockApplied', notifyMockApplied);
 
-const destroy = () => {
-  const script = document.getElementById(INTERCEPTOR_ID);
-  script?.parentNode?.removeChild(script);
+let lastReportedEnabled: boolean | null = null;
+
+/** Tells the page interceptor (mockiato.js, MAIN world) whether mocking is on for this site. */
+const reportInterceptorState = (settings: TStoreSettings) => {
+  const enabled = isExtensionEnabled(settings);
+  if (enabled === lastReportedEnabled) {
+    return;
+  }
+
+  lastReportedEnabled = enabled;
+  sendMessage<TInterceptorStateDTO>('interceptorStateChanged', { enabled });
+};
+
+/** Shows the "Mockiato" badge while mocking is on and the user wants to see it; hides it otherwise. */
+const syncStatusBadge = (settings: TStoreSettings) => {
+  const isVisible = isExtensionEnabled(settings) && settings.showActiveStatus;
+  const statusNode = document.getElementById(statusNodeId);
+
+  if (statusNode) {
+    statusNode.style.display = isVisible ? 'inline-flex' : 'none';
+  } else if (isVisible && document.body) {
+    createStatus(true);
+  }
 };
 
 export const main = async () => {
-  destroy();
-
   const store = await initStore();
-
-  const isEnabled = isExtensionEnabled(store.settings);
-
-  // Inject mockiato script to user's DOM
-  const s = document.createElement('script');
-  s.type = 'module';
-  s.id = INTERCEPTOR_ID;
-  s.src = chrome.runtime.getURL('mockiato.js');
-
-  if (isEnabled) {
-    s.setAttribute(enabledAttributeName, 'true');
-  }
-
-  (document.head || document.documentElement).appendChild(s);
-};
-
-const addActiveStatus = async () => {
-  const store = await getStore();
-  const isEnabled = isExtensionEnabled(store.settings);
-
-  if (store.settings.showActiveStatus) {
-    createStatus(isEnabled);
-  }
+  reportInterceptorState(store.settings);
 };
 
 document.addEventListener('DOMContentLoaded', async () => {
   // Add div for alerts when dom is ready
   createStack();
-  await addActiveStatus();
+
+  const store = await getStore();
+  syncStatusBadge(store.settings);
 });
 
-main();
+main().catch(logError);
 
 chrome.storage.onChanged.addListener((changes) => {
-  Object.entries(changes).forEach(([key, change]) => {
-    if (key === STORE_KEY) {
-      const oldSettings = (change.oldValue as TStore).settings;
-      const newSettings = (change.newValue as TStore).settings;
+  const change = changes[STORE_KEY];
+  if (!change) {
+    return;
+  }
 
-      const oldSettingsString = JSON.stringify(oldSettings);
-      const newSettingsString = JSON.stringify(newSettings);
+  // newValue is missing when the store is removed (e.g. storage cleared).
+  const newSettings = (change.newValue as TStore | undefined)?.settings;
+  const oldSettings = (change.oldValue as TStore | undefined)?.settings;
 
-      if (oldSettingsString === newSettingsString) {
-        return;
-      }
+  if (!newSettings || JSON.stringify(oldSettings) === JSON.stringify(newSettings)) {
+    return;
+  }
 
-      sendMessage<TStoreSettings>('settingsChanged', newSettings);
-    }
-  });
+  reportInterceptorState(newSettings);
+  syncStatusBadge(newSettings);
 });

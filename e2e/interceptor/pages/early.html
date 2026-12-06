@@ -1,0 +1,38 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <title>Mockiato early requests e2e</title>
+    <script>
+      // Fired synchronously while the parser is still in <head>: before DOMContentLoaded and
+      // before any async script could have run. Real apps do exactly this (config/bootstrap
+      // calls), so a mock must catch requests made this early.
+      window.__early = {};
+      window.__earlyDone = Promise.all([
+        fetch('/api/early/fetch')
+          .then((r) => r.text())
+          .then((text) => (window.__early.fetch = text))
+          .catch((e) => (window.__early.fetch = 'error: ' + e.message)),
+        new Promise((resolve) => {
+          const xhr = new XMLHttpRequest();
+          xhr.open('GET', '/api/early/xhr');
+          xhr.onloadend = () => {
+            window.__early.xhr = xhr.responseText;
+            resolve();
+          };
+          xhr.send();
+        }),
+      ]);
+    </script>
+  </head>
+  <body>
+    <h1>Early requests</h1>
+    <script>
+      window.__domContentLoadedSeen = false;
+      document.addEventListener('DOMContentLoaded', () => {
+        window.__domContentLoadedSeen = true;
+        window.__onDcl = fetch('/api/early/dcl').then((r) => r.text());
+      });
+    </script>
+  </body>
+</html>

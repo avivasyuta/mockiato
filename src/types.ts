@@ -14,7 +14,7 @@ export enum HttpMethodType {
 }
 
 export type MessageType =
-  'requestIntercepted' | 'requestChecked' | 'responseIntercepted' | 'settingsChanged' | 'mockApplied';
+  'requestIntercepted' | 'requestChecked' | 'responseIntercepted' | 'interceptorStateChanged' | 'mockApplied';
 
 export type TResponseType = 'text' | 'json' | 'none';
 
@@ -80,6 +80,11 @@ export type TInterceptedRequestDTO = {
 
 export type TInterceptedResponseDTO = {
   event: TNetworkEvent;
+};
+
+/** Content script -> page interceptor: whether mocking is on for the current site. */
+export type TInterceptorStateDTO = {
+  enabled: boolean;
 };
 
 export type TInterceptedRequestMockDTO = {

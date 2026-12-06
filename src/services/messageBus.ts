@@ -20,4 +20,8 @@ export class MessageBus<T = unknown> {
 
     callback(payload);
   }
+
+  removeListener(messageId: string): void {
+    delete this.collector[messageId];
+  }
 }

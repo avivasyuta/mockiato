@@ -16,6 +16,8 @@ export default defineConfig({
   projects: [
     {
       name: 'chromium',
+      // The interceptor suite runs the real extension and manages its own browser context.
+      testIgnore: 'interceptor/**',
       use: {
         ...devices['Desktop Chrome'],
         // Load the extension
@@ -27,10 +29,23 @@ export default defineConfig({
         },
       },
     },
+    {
+      // Real unpacked extension from dist/ against a local deterministic backend.
+      // See e2e/interceptor/fixtures.ts.
+      name: 'interceptor',
+      testMatch: 'interceptor/**/*.spec.ts',
+    },
   ],
-  webServer: {
-    command: 'npm run build && python3 -m http.server 3000 --directory .',
-    url: 'http://localhost:3000',
-    reuseExistingServer: !process.env.CI,
-  },
+  webServer: [
+    {
+      command: 'npm run build && python3 -m http.server 3000 --directory .',
+      url: 'http://localhost:3000',
+      reuseExistingServer: !process.env.CI,
+    },
+    {
+      command: 'node e2e/interceptor/server.mjs',
+      url: 'http://localhost:3100/health',
+      reuseExistingServer: !process.env.CI,
+    },
+  ],
 });
