@@ -1,121 +1,160 @@
-import { nanoid } from 'nanoid';
-
 import { EXTENSION_NAME } from '~/constant';
+
+import { createShadowHost } from './pageTheme';
 
 const closeTimeout = 10000;
 const stackId = 'mockiato-alert-stack';
 
 const closeSVG =
   // eslint-disable-next-line max-len
-  '<svg role="button" tabindex="0" aria-hidden="false" data-icon="close" viewBox="0 0 24 24" class="mockiato-alert-close"><path d="M18.7 5.3a1 1 0 0 0-1.4 0L12 10.58l-5.3-5.3a1 1 0 0 0-1.4 1.42L10.58 12l-5.3 5.3a1 1 0 1 0 1.42 1.4L12 13.42l5.3 5.3a1 1 0 0 0 1.4-1.42L13.42 12l5.3-5.3a1 1 0 0 0 0-1.4Z"></path></svg>';
+  '<svg viewBox="0 0 15 15" aria-hidden="true" width="16" height="16"><path d="M11.78 4.03a.75.75 0 0 0-1.06-1.06L7.5 6.19 4.28 2.97a.75.75 0 0 0-1.06 1.06L6.44 7.25 3.22 10.47a.75.75 0 1 0 1.06 1.06L7.5 8.31l3.22 3.22a.75.75 0 1 0 1.06-1.06L8.56 7.25l3.22-3.22Z" fill="currentColor"/></svg>';
 
-const createStyles = () => {
-  const css = `
-        @keyframes mockiatoDFadeIn {
-            0% { opacity: 0; }
-            100% { opacity: 1; }
-        }
-        .mockiato-alert-stack {
-            position: fixed;
-            top: 8px;
-            right: 8px;
-            display: flex;
-            flex-direction: column;
-            gap: 8px;
-            z-index: 99999;
-            color: #000000;
-            background: transparent;
-            box-shadow: none;
-            width: auto;
-            margin: 0;
-            padding: 0;
-        }
-        .mockiato-alert {
-            font-family: Arial, serif
-            font-size: 14px;
-            display: flex;
-            width: 400px;
-            background: #fff4e6;
-            padding: 8px 16px;
-            padding-right: 8px;
-            gap: 8px;
-            white-space: break-spaces;
-            animation: fadeIn .5s;
-            box-sizing: border-box;
-            border: 1px solid #fd7e14;
-            border-radius: 5px;
-        }
-        .mockiato-alert-text {
-            flex: 1;
-            overflow: hidden;
-        }
-        .mockiato-alert-close {
-            fill: currentcolor;
-            align-self: center;
-            vertical-align: middle;
-            flex-shrink: 0;
-            height: 16px;
-            user-select: none;
-            cursor: pointer;
-            transition: all 150ms cubic-bezier(0.4, 0, 0.2, 1) 0s;
-            border-radius: 100px;
-            display: inline-block;
-            box-sizing: content-box;
-            padding: 8px;
-        }
-        .mockiato-alert-close:hover {
-            background-color: rgba(0, 0, 0, 0.08);
-        }
-        .mockiato-alert-url {
-            color: #fd7e14;
-            text-overflow: ellipsis;
-            overflow: hidden;
-        }
-        .mockiato-alert-spoiler {
-            margin-top: 8px;
-            color: #909296;
-            font-size: 12px;
-        }
-    `;
-  const head = document.head || document.getElementsByTagName('head')[0];
-  const style = document.createElement('style');
+const css = `
+  @keyframes mockiato-alert-in {
+    from { opacity: 0; transform: translateX(24px); }
+    to { opacity: 1; transform: translateX(0); }
+  }
 
-  head.appendChild(style);
-  style.appendChild(document.createTextNode(css));
-};
+  .mockiato-alert-stack {
+    display: flex;
+    flex-direction: column;
+    align-items: flex-end;
+    gap: 8px;
+    pointer-events: none;
+  }
+
+  .mockiato-alert {
+    position: relative;
+    display: flex;
+    align-items: flex-start;
+    gap: 8px;
+    width: 400px;
+    max-width: calc(100vw - 32px);
+    padding: 10px 10px 10px 22px;
+    background: var(--mockiato-surface);
+    border: 1px solid var(--mockiato-border);
+    border-radius: var(--mockiato-radius);
+    box-shadow: var(--mockiato-shadow-lg);
+    pointer-events: auto;
+    animation: mockiato-alert-in 200ms ease-out;
+  }
+
+  .mockiato-alert::before {
+    content: '';
+    position: absolute;
+    top: 8px;
+    bottom: 8px;
+    left: 6px;
+    width: 4px;
+    border-radius: 4px;
+    background: var(--mockiato-accent);
+  }
+
+  .mockiato-alert-text {
+    flex: 1;
+    min-width: 0;
+  }
+
+  .mockiato-alert-title {
+    display: block;
+    font-weight: 500;
+    color: var(--mockiato-text);
+  }
+
+  .mockiato-alert-url {
+    margin-top: 2px;
+    font-family: var(--mockiato-font-mono);
+    font-size: 12px;
+    color: var(--mockiato-link);
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+
+  .mockiato-alert-spoiler {
+    margin-top: 4px;
+    font-size: 12px;
+    color: var(--mockiato-dimmed);
+  }
+
+  .mockiato-alert-close {
+    all: unset;
+    flex-shrink: 0;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 28px;
+    height: 28px;
+    border-radius: var(--mockiato-radius);
+    color: var(--mockiato-dimmed);
+    cursor: pointer;
+    transition: background-color 150ms ease, color 150ms ease;
+  }
+
+  .mockiato-alert-close:hover {
+    background: var(--mockiato-hover);
+    color: var(--mockiato-text);
+  }
+
+  .mockiato-alert-close:focus-visible {
+    outline: 2px solid var(--mockiato-accent);
+    outline-offset: 1px;
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    .mockiato-alert {
+      animation: none;
+    }
+  }
+`;
+
+let stackRoot: HTMLElement | null = null;
 
 export const createStack = (): void => {
-  createStyles();
+  const { host, root } = createShadowHost(stackId, { top: '16px', right: '16px' }, css);
 
   const stack = document.createElement('div');
+  stack.className = 'mockiato-root mockiato-alert-stack';
+  root.appendChild(stack);
+  stackRoot = stack;
 
-  stack.id = stackId;
-  stack.className = 'mockiato-alert-stack';
-
-  const bodyNode = document.getElementsByTagName('body')[0];
-  bodyNode.appendChild(stack);
-};
-
-const handleClose = (id: string) => {
-  const alert = document.getElementById(id);
-  alert?.remove();
+  document.body.appendChild(host);
 };
 
 const createAlertNode = (url: string | URL): HTMLDivElement => {
-  const id = nanoid();
+  const href = String(url);
 
   const alert = document.createElement('div');
-  const close = document.createElement('div');
-
-  // eslint-disable-next-line max-len
-  alert.innerHTML = `<div class="mockiato-alert-text"><span>Mockiato intercepted request</span><div class="mockiato-alert-url" title="${url}">${url}</div><div class="mockiato-alert-spoiler">See logs in the «Mockiato» tab in Dev Tools.</div></div>`;
   alert.className = 'mockiato-alert';
-  alert.id = id;
+  alert.setAttribute('role', 'status');
 
+  const text = document.createElement('div');
+  text.className = 'mockiato-alert-text';
+
+  const title = document.createElement('span');
+  title.className = 'mockiato-alert-title';
+  title.textContent = 'Mockiato intercepted request';
+
+  // textContent, not innerHTML: the URL comes from the page and must never be parsed as markup.
+  const urlNode = document.createElement('div');
+  urlNode.className = 'mockiato-alert-url';
+  urlNode.title = href;
+  urlNode.textContent = href;
+
+  const spoiler = document.createElement('div');
+  spoiler.className = 'mockiato-alert-spoiler';
+  spoiler.textContent = 'See logs in the «Mockiato» tab in Dev Tools.';
+
+  text.append(title, urlNode, spoiler);
+
+  const close = document.createElement('button');
+  close.type = 'button';
+  close.className = 'mockiato-alert-close';
+  close.setAttribute('aria-label', 'Close');
   close.innerHTML = closeSVG;
-  close.onclick = () => handleClose(id);
+  close.onclick = () => alert.remove();
 
-  alert.appendChild(close);
+  alert.append(text, close);
 
   return alert;
 };
@@ -128,18 +167,17 @@ const logToConsole = (url: string | URL): void => {
 
 export const showAlert = (url: string) => {
   logToConsole(url);
-  const alert = createAlertNode(url);
 
-  const stackNode = document.getElementById(stackId);
-  if (!stackNode) {
+  if (!stackRoot?.isConnected) {
     // eslint-disable-next-line no-console
     console.warn("Mockiato stack node wasn't found.");
     return;
   }
 
-  stackNode.appendChild(alert);
+  const alert = createAlertNode(url);
+  stackRoot.appendChild(alert);
 
   setTimeout(() => {
-    handleClose(alert.id);
+    alert.remove();
   }, closeTimeout);
 };
